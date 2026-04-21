@@ -1,0 +1,1225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NSCLC Biomarker API Explorer</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b0e14;
+    --surface: #13171f;
+    --surface2: #1a1f2b;
+    --border: #252c3a;
+    --border2: #2e3850;
+    --text: #e8eaf0;
+    --muted: #6b7591;
+    --accent: #3b82f6;
+    --accent-dim: #1e3a5f;
+    --green: #22c55e;
+    --green-dim: #14532d;
+    --amber: #f59e0b;
+    --amber-dim: #451a03;
+    --red: #ef4444;
+    --red-dim: #450a0a;
+    --teal: #14b8a6;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ── layout ── */
+  .shell { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
+
+  /* ── sidebar ── */
+  .sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+
+  .logo {
+    padding: 20px 18px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo-tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--accent);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .logo-title {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .nav { padding: 10px 0; flex: 1; }
+  .nav-section {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.14em;
+    color: var(--muted);
+    padding: 14px 18px 6px;
+    text-transform: uppercase;
+  }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 18px;
+    cursor: pointer;
+    border-left: 2px solid transparent;
+    transition: all 0.15s;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .nav-item:hover { color: var(--text); background: var(--surface2); }
+  .nav-item.active { color: var(--text); border-left-color: var(--accent); background: var(--surface2); }
+  .nav-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    flex-shrink: 0;
+  }
+  .method-badge {
+    font-family: var(--mono);
+    font-size: 9px;
+    padding: 2px 6px;
+    border-radius: 3px;
+    margin-left: auto;
+    font-weight: 500;
+  }
+  .get  { background: #064e3b; color: #34d399; }
+  .post { background: #1c1917; color: #fb923c; }
+
+  .base-url {
+    padding: 12px 18px;
+    border-top: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+  }
+  .base-url input {
+    width: 100%;
+    margin-top: 6px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 5px 8px;
+    outline: none;
+  }
+
+  /* ── main ── */
+  .main { overflow-y: auto; }
+
+  .tab-content { display: none; padding: 32px 36px; }
+  .tab-content.active { display: block; }
+
+  /* ── page header ── */
+  .page-header { margin-bottom: 28px; }
+  .page-header h1 {
+    font-size: 22px;
+    font-weight: 500;
+    margin-bottom: 6px;
+  }
+  .page-header p { color: var(--muted); font-size: 13px; max-width: 560px; }
+
+  /* ── endpoint card ── */
+  .endpoint-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+  .endpoint-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .endpoint-header:hover { background: var(--surface2); }
+  .http-method {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    padding: 3px 8px;
+    border-radius: 4px;
+    flex-shrink: 0;
+  }
+  .http-method.GET  { background: #064e3b; color: #34d399; }
+  .http-method.POST { background: #431407; color: #fb923c; }
+  .endpoint-path {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text);
+    flex: 1;
+  }
+  .endpoint-desc { color: var(--muted); font-size: 12px; }
+  .chevron {
+    color: var(--muted);
+    font-size: 11px;
+    transition: transform 0.2s;
+  }
+  .endpoint-card.open .chevron { transform: rotate(90deg); }
+
+  .endpoint-body {
+    display: none;
+    border-top: 1px solid var(--border);
+    padding: 20px 18px;
+  }
+  .endpoint-card.open .endpoint-body { display: block; }
+
+  /* ── params ── */
+  .params-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .param-row {
+    display: grid;
+    grid-template-columns: 130px 1fr;
+    gap: 8px;
+    margin-bottom: 8px;
+    align-items: center;
+  }
+  .param-name {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--teal);
+  }
+  .param-row input, .param-row select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 6px 10px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .param-row input:focus, .param-row select:focus { border-color: var(--accent); }
+  .param-row select option { background: var(--surface2); }
+
+  /* ── run button ── */
+  .run-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 14px;
+    padding: 8px 18px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 5px;
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  .run-btn:hover { opacity: 0.88; }
+  .run-btn:active { transform: scale(0.97); }
+  .run-btn.loading { opacity: 0.6; pointer-events: none; }
+
+  /* ── response ── */
+  .response-block { margin-top: 16px; }
+  .response-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .status-pill {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+  .status-200 { background: var(--green-dim); color: var(--green); }
+  .status-404 { background: var(--red-dim); color: var(--red); }
+  .status-err { background: var(--amber-dim); color: var(--amber); }
+  .response-time { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+  .response-pre {
+    background: #080b10;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.7;
+    overflow-x: auto;
+    max-height: 400px;
+    overflow-y: auto;
+    white-space: pre;
+    color: #cdd6f4;
+  }
+
+  /* JSON syntax highlight */
+  .j-key   { color: #89b4fa; }
+  .j-str   { color: #a6e3a1; }
+  .j-num   { color: #fab387; }
+  .j-bool  { color: #cba6f7; }
+  .j-null  { color: #6c7086; }
+
+  /* ── stats dashboard ── */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 18px;
+  }
+  .stat-label { font-size: 11px; color: var(--muted); margin-bottom: 6px; font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.08em; }
+  .stat-value { font-size: 28px; font-weight: 300; color: var(--text); }
+  .stat-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .chart-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 18px;
+  }
+  .chart-title { font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 14px; font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.08em; }
+
+  .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .bar-label { font-size: 11px; color: var(--muted); width: 160px; flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-track { flex: 1; height: 6px; background: var(--border2); border-radius: 3px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 3px; transition: width 0.6s ease; }
+  .bar-count { font-family: var(--mono); font-size: 11px; color: var(--muted); width: 28px; text-align: right; flex-shrink: 0; }
+
+  /* ── patient table ── */
+  .table-controls {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 16px;
+    align-items: center;
+  }
+  .search-box {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 13px;
+    padding: 8px 14px;
+    outline: none;
+    max-width: 280px;
+  }
+  .search-box:focus { border-color: var(--accent); }
+
+  .filter-select {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 12px;
+    padding: 8px 10px;
+    outline: none;
+    cursor: pointer;
+  }
+  .filter-select:focus { border-color: var(--accent); }
+  .filter-select option { background: var(--surface2); }
+
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-align: left;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    vertical-align: middle;
+  }
+  tr:hover td { background: var(--surface2); }
+  tr:last-child td { border-bottom: none; }
+
+  .pid {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    cursor: pointer;
+  }
+  .pid:hover { text-decoration: underline; }
+
+  .classification-pill {
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 12px;
+    white-space: nowrap;
+    font-weight: 500;
+  }
+  .c-egfr    { background: #1e3a5f; color: #93c5fd; }
+  .c-alk     { background: #14532d; color: #86efac; }
+  .c-kras    { background: #451a03; color: #fdba74; }
+  .c-pdl1    { background: #3b0764; color: #d8b4fe; }
+  .c-other   { background: #134e4a; color: #5eead4; }
+  .c-none    { background: #1c1917; color: #a8a29e; }
+
+  .conf-mini {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .conf-track {
+    width: 50px;
+    height: 4px;
+    background: var(--border2);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .conf-fill { height: 100%; border-radius: 2px; background: var(--accent); }
+
+  /* ── classify tab ── */
+  .classify-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .classify-form {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 22px;
+  }
+  .form-group { margin-bottom: 16px; }
+  .form-label {
+    display: block;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .form-select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 13px;
+    padding: 9px 12px;
+    outline: none;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .form-select:focus { border-color: var(--accent); }
+  .form-select option { background: var(--surface2); }
+
+  .classify-result {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 22px;
+  }
+  .result-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 200px;
+    color: var(--muted);
+    font-size: 13px;
+    gap: 8px;
+  }
+
+  .result-class {
+    font-size: 18px;
+    font-weight: 500;
+    margin-bottom: 8px;
+    line-height: 1.3;
+  }
+  .result-conf-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .conf-big-track {
+    flex: 1;
+    height: 6px;
+    background: var(--border2);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .conf-big-fill { height: 100%; border-radius: 3px; background: var(--green); transition: width 0.5s ease; }
+  .conf-pct { font-family: var(--mono); font-size: 13px; color: var(--green); }
+
+  .therapy-list { margin-top: 12px; }
+  .therapy-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: var(--surface2);
+    border-radius: 5px;
+    margin-bottom: 6px;
+    font-size: 13px;
+  }
+  .therapy-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+
+  /* ── detail modal ── */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 10px;
+    padding: 28px;
+    width: 560px;
+    max-width: 94vw;
+    max-height: 85vh;
+    overflow-y: auto;
+  }
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 20px;
+  }
+  .modal-id {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+  .modal-close {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 18px;
+    padding: 0 4px;
+  }
+  .modal-close:hover { color: var(--text); }
+  .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  .detail-item { background: var(--surface2); border-radius: 5px; padding: 10px 12px; }
+  .detail-key { font-family: var(--mono); font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 3px; }
+  .detail-val { font-size: 13px; font-weight: 500; }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+  /* animations */
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .fade-in { animation: fadeIn 0.25s ease both; }
+
+  .spinner {
+    display: inline-block;
+    width: 12px; height: 12px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<div class="shell">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-tag">API Explorer</div>
+      <div class="logo-title">NSCLC Biomarker</div>
+    </div>
+
+    <nav class="nav">
+      <div class="nav-section">Overview</div>
+      <div class="nav-item active" onclick="showTab('dashboard')">
+        <div class="nav-dot"></div> Dashboard
+      </div>
+      <div class="nav-item" onclick="showTab('patients')">
+        <div class="nav-dot"></div> Patient Cohort
+      </div>
+      <div class="nav-item" onclick="showTab('classify')">
+        <div class="nav-dot"></div> Classify
+      </div>
+
+      <div class="nav-section">Endpoints</div>
+      <div class="nav-item" onclick="showTab('endpoints')">
+        <div class="nav-dot"></div> GET /patients <span class="method-badge get">GET</span>
+      </div>
+      <div class="nav-item" onclick="showTab('endpoints')">
+        <div class="nav-dot"></div> GET /stats <span class="method-badge get">GET</span>
+      </div>
+      <div class="nav-item" onclick="showTab('endpoints')">
+        <div class="nav-dot"></div> POST /classify <span class="method-badge post">POST</span>
+      </div>
+    </nav>
+
+    <div class="base-url">
+      BASE URL
+      <input type="text" id="baseUrl" value="http://127.0.0.1:5001">
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- DASHBOARD TAB -->
+    <div class="tab-content active" id="tab-dashboard">
+      <div class="page-header">
+        <h1>Cohort Overview</h1>
+        <p>Live statistics from the 100-patient NSCLC biomarker dataset. Click any endpoint to explore the raw API response.</p>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Total Patients</div>
+          <div class="stat-value">100</div>
+          <div class="stat-sub">Synthetic cohort</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Driver Positive</div>
+          <div class="stat-value">65%</div>
+          <div class="stat-sub">Actionable mutation</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Mean TMB</div>
+          <div class="stat-value" id="dash-tmb">—</div>
+          <div class="stat-sub">mut / Mb</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Avg Confidence</div>
+          <div class="stat-value" id="dash-conf">—</div>
+          <div class="stat-sub">Classification %</div>
+        </div>
+      </div>
+
+      <div class="chart-row">
+        <div class="chart-card">
+          <div class="chart-title">Classification breakdown</div>
+          <div id="class-bars"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Stage distribution</div>
+          <div id="stage-bars"></div>
+        </div>
+      </div>
+
+      <div class="chart-row">
+        <div class="chart-card">
+          <div class="chart-title">Histology</div>
+          <div id="histo-bars"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">PD-L1 expression</div>
+          <div id="pdl1-bars"></div>
+        </div>
+      </div>
+
+      <div style="margin-top:8px;">
+        <button class="run-btn" id="refreshDash" onclick="loadDashboard()">
+          <span>↻</span> Refresh from API
+        </button>
+      </div>
+    </div>
+
+    <!-- PATIENTS TAB -->
+    <div class="tab-content" id="tab-patients">
+      <div class="page-header">
+        <h1>Patient Cohort</h1>
+        <p>Browse and filter all 100 patients. Click a patient ID to view the full record.</p>
+      </div>
+
+      <div class="table-controls">
+        <input class="search-box" id="ptSearch" placeholder="Search ID or classification…" oninput="filterTable()">
+        <select class="filter-select" id="ptStage" onchange="filterTable()">
+          <option value="">All stages</option>
+          <option>IIIA</option><option>IIIB</option><option>IVA</option><option>IVB</option>
+        </select>
+        <select class="filter-select" id="ptHisto" onchange="filterTable()">
+          <option value="">All histology</option>
+          <option>Adenocarcinoma</option><option>Squamous cell</option><option>Large cell</option>
+        </select>
+        <select class="filter-select" id="ptSex" onchange="filterTable()">
+          <option value="">All</option>
+          <option>Male</option><option>Female</option>
+        </select>
+        <button class="run-btn" onclick="loadPatients()" style="margin-top:0;">Load from API</button>
+      </div>
+
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden;">
+        <table>
+          <thead>
+            <tr>
+              <th>Patient ID</th>
+              <th>Age</th>
+              <th>Sex</th>
+              <th>Stage</th>
+              <th>Histology</th>
+              <th>Classification</th>
+              <th>Confidence</th>
+            </tr>
+          </thead>
+          <tbody id="patientTableBody">
+            <tr><td colspan="7" style="text-align:center;color:var(--muted);padding:32px;">
+              Click "Load from API" to fetch patients
+            </td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- CLASSIFY TAB -->
+    <div class="tab-content" id="tab-classify">
+      <div class="page-header">
+        <h1>Classify Patient</h1>
+        <p>Submit a biomarker profile to POST /api/classify and receive a real-time classification.</p>
+      </div>
+
+      <div class="classify-grid">
+        <div class="classify-form">
+          <div class="form-group">
+            <label class="form-label">EGFR mutation</label>
+            <select class="form-select" id="c-egfr">
+              <option value="None">None detected</option>
+              <option value="Exon 19 del">Exon 19 deletion</option>
+              <option value="L858R">L858R (exon 21)</option>
+              <option value="T790M">T790M (resistance)</option>
+              <option value="Exon 20 ins">Exon 20 insertion</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">ALK fusion</label>
+            <select class="form-select" id="c-alk">
+              <option value="None">None detected</option>
+              <option value="EML4-ALK">EML4-ALK</option>
+              <option value="Other ALK">Other ALK fusion</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">KRAS mutation</label>
+            <select class="form-select" id="c-kras">
+              <option value="None">None detected</option>
+              <option value="G12C">G12C</option>
+              <option value="G12D">G12D</option>
+              <option value="Other KRAS">Other KRAS</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">PD-L1 expression</label>
+            <select class="form-select" id="c-pdl1">
+              <option value="Negative (&lt;1%)">Negative (&lt;1%)</option>
+              <option value="Low (1-49%)">Low (1–49%)</option>
+              <option value="High (>=50%)">High (≥50%)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Other markers</label>
+            <select class="form-select" id="c-other">
+              <option value="None">None detected</option>
+              <option value="ROS1 fusion">ROS1 fusion</option>
+              <option value="MET exon 14">MET exon 14 skip</option>
+              <option value="RET fusion">RET fusion</option>
+            </select>
+          </div>
+          <button class="run-btn" id="classifyBtn" onclick="runClassify()">
+            POST /api/classify
+          </button>
+        </div>
+
+        <div class="classify-result" id="classifyResult">
+          <div class="result-placeholder">
+            <span style="font-size:28px;opacity:0.3;">⬡</span>
+            Submit a profile to see the classification
+          </div>
+        </div>
+      </div>
+
+      <!-- Raw JSON -->
+      <div style="margin-top:20px;">
+        <div class="params-label">Raw request / response</div>
+        <div class="response-pre" id="classifyRaw" style="min-height:60px;color:var(--muted);font-size:12px;">
+Waiting for request…</div>
+      </div>
+    </div>
+
+    <!-- ENDPOINTS TAB -->
+    <div class="tab-content" id="tab-endpoints">
+      <div class="page-header">
+        <h1>API Reference</h1>
+        <p>Try each endpoint live. Responses are fetched directly from your running Flask server.</p>
+      </div>
+
+      <!-- GET /api/patients -->
+      <div class="endpoint-card" id="ep1">
+        <div class="endpoint-header" onclick="toggleEp('ep1')">
+          <span class="http-method GET">GET</span>
+          <span class="endpoint-path">/api/patients</span>
+          <span class="endpoint-desc">Paginated patient list</span>
+          <span class="chevron">▶</span>
+        </div>
+        <div class="endpoint-body">
+          <div class="params-label">Query parameters</div>
+          <div class="param-row"><span class="param-name">page</span><input id="ep1-page" value="1" style="width:80px;"></div>
+          <div class="param-row"><span class="param-name">per_page</span><input id="ep1-perpage" value="5" style="width:80px;"></div>
+          <button class="run-btn" onclick="runEndpoint('ep1')">Send request</button>
+          <div class="response-block" id="ep1-resp"></div>
+        </div>
+      </div>
+
+      <!-- GET /api/patients/:id -->
+      <div class="endpoint-card" id="ep2">
+        <div class="endpoint-header" onclick="toggleEp('ep2')">
+          <span class="http-method GET">GET</span>
+          <span class="endpoint-path">/api/patients/{patient_id}</span>
+          <span class="endpoint-desc">Single patient record</span>
+          <span class="chevron">▶</span>
+        </div>
+        <div class="endpoint-body">
+          <div class="params-label">Path parameter</div>
+          <div class="param-row"><span class="param-name">patient_id</span><input id="ep2-id" placeholder="e.g. 91F8C763"></div>
+          <button class="run-btn" onclick="runEndpoint('ep2')">Send request</button>
+          <div class="response-block" id="ep2-resp"></div>
+        </div>
+      </div>
+
+      <!-- GET /api/patients/filter -->
+      <div class="endpoint-card" id="ep3">
+        <div class="endpoint-header" onclick="toggleEp('ep3')">
+          <span class="http-method GET">GET</span>
+          <span class="endpoint-path">/api/patients/filter</span>
+          <span class="endpoint-desc">Filter cohort by biomarker or demographics</span>
+          <span class="chevron">▶</span>
+        </div>
+        <div class="endpoint-body">
+          <div class="params-label">Optional filters (leave blank to skip)</div>
+          <div class="param-row"><span class="param-name">egfr</span>
+            <select id="ep3-egfr"><option value="">—</option><option>Exon 19 del</option><option>L858R</option><option>T790M</option><option>None</option></select></div>
+          <div class="param-row"><span class="param-name">kras</span>
+            <select id="ep3-kras"><option value="">—</option><option>G12C</option><option>G12D</option><option>None</option></select></div>
+          <div class="param-row"><span class="param-name">stage</span>
+            <select id="ep3-stage"><option value="">—</option><option>IIIA</option><option>IIIB</option><option>IVA</option><option>IVB</option></select></div>
+          <div class="param-row"><span class="param-name">histology</span>
+            <select id="ep3-histo"><option value="">—</option><option>Adenocarcinoma</option><option>Squamous cell</option><option>Large cell</option></select></div>
+          <div class="param-row"><span class="param-name">sex</span>
+            <select id="ep3-sex"><option value="">—</option><option>Male</option><option>Female</option></select></div>
+          <button class="run-btn" onclick="runEndpoint('ep3')">Send request</button>
+          <div class="response-block" id="ep3-resp"></div>
+        </div>
+      </div>
+
+      <!-- GET /api/stats -->
+      <div class="endpoint-card" id="ep4">
+        <div class="endpoint-header" onclick="toggleEp('ep4')">
+          <span class="http-method GET">GET</span>
+          <span class="endpoint-path">/api/stats</span>
+          <span class="endpoint-desc">Full cohort statistics</span>
+          <span class="chevron">▶</span>
+        </div>
+        <div class="endpoint-body">
+          <div style="color:var(--muted);font-size:12px;margin-bottom:12px;">No parameters required.</div>
+          <button class="run-btn" onclick="runEndpoint('ep4')">Send request</button>
+          <div class="response-block" id="ep4-resp"></div>
+        </div>
+      </div>
+
+      <!-- GET /api/classify -->
+      <div class="endpoint-card" id="ep5">
+        <div class="endpoint-header" onclick="toggleEp('ep5')">
+          <span class="http-method GET">GET</span>
+          <span class="endpoint-path">/api/classify</span>
+          <span class="endpoint-desc">Classify via query parameters</span>
+          <span class="chevron">▶</span>
+        </div>
+        <div class="endpoint-body">
+          <div class="params-label">Query parameters</div>
+          <div class="param-row"><span class="param-name">egfr</span><input id="ep5-egfr" value="Exon 19 del"></div>
+          <div class="param-row"><span class="param-name">alk</span><input id="ep5-alk" value="None"></div>
+          <div class="param-row"><span class="param-name">kras</span><input id="ep5-kras" value="None"></div>
+          <div class="param-row"><span class="param-name">pdl1</span><input id="ep5-pdl1" value="Low (1-49%)"></div>
+          <div class="param-row"><span class="param-name">other</span><input id="ep5-other" value="None"></div>
+          <button class="run-btn" onclick="runEndpoint('ep5')">Send request</button>
+          <div class="response-block" id="ep5-resp"></div>
+        </div>
+      </div>
+
+      <!-- POST /api/classify -->
+      <div class="endpoint-card" id="ep6">
+        <div class="endpoint-header" onclick="toggleEp('ep6')">
+          <span class="http-method POST">POST</span>
+          <span class="endpoint-path">/api/classify</span>
+          <span class="endpoint-desc">Classify via JSON body</span>
+          <span class="chevron">▶</span>
+        </div>
+        <div class="endpoint-body">
+          <div class="params-label">JSON body</div>
+          <textarea id="ep6-body" style="width:100%;height:120px;background:var(--surface2);border:1px solid var(--border);border-radius:5px;color:var(--text);font-family:var(--mono);font-size:12px;padding:12px;outline:none;resize:vertical;">{
+  "egfr": "L858R",
+  "alk": "None",
+  "kras": "None",
+  "pdl1": "High (>=50%)",
+  "other": "None"
+}</textarea>
+          <button class="run-btn" onclick="runEndpoint('ep6')">Send request</button>
+          <div class="response-block" id="ep6-resp"></div>
+        </div>
+      </div>
+
+    </div><!-- /endpoints -->
+
+  </main>
+</div>
+
+<!-- PATIENT MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <div class="modal-id" id="modal-id"></div>
+        <div style="font-size:17px;font-weight:500;" id="modal-class"></div>
+      </div>
+      <button class="modal-close" onclick="document.getElementById('modalOverlay').classList.remove('open')">✕</button>
+    </div>
+    <div class="detail-grid" id="modal-details"></div>
+    <div style="margin-top:12px;">
+      <div class="params-label">Recommended therapy</div>
+      <div id="modal-therapy" style="margin-top:8px;"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const base = () => document.getElementById('baseUrl').value.replace(/\/$/, '');
+
+// ── tab navigation ───────────────────────────────────────────────────────────
+function showTab(name) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event && event.currentTarget && event.currentTarget.classList.add('active');
+  if (name === 'dashboard') loadDashboard();
+  if (name === 'patients') {} // load on button click
+}
+
+// ── JSON syntax highlight ────────────────────────────────────────────────────
+function highlight(obj) {
+  const s = JSON.stringify(obj, null, 2);
+  return s.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, m => {
+    if (/^"/.test(m)) return /:$/.test(m) ? `<span class="j-key">${m}</span>` : `<span class="j-str">${m}</span>`;
+    if (/true|false/.test(m)) return `<span class="j-bool">${m}</span>`;
+    if (/null/.test(m)) return `<span class="j-null">${m}</span>`;
+    return `<span class="j-num">${m}</span>`;
+  });
+}
+
+function showResponse(containerId, status, data, ms) {
+  const el = document.getElementById(containerId);
+  const cls = status === 200 ? 'status-200' : status === 404 ? 'status-404' : 'status-err';
+  el.innerHTML = `
+    <div class="response-meta fade-in">
+      <span class="status-pill ${cls}">${status}</span>
+      <span class="response-time">${ms}ms</span>
+    </div>
+    <div class="response-pre fade-in">${highlight(data)}</div>
+  `;
+}
+
+// ── generic fetch wrapper ────────────────────────────────────────────────────
+async function apiFetch(path, opts = {}) {
+  const t0 = Date.now();
+  try {
+    const r = await fetch(base() + path, opts);
+    const data = await r.json();
+    return { status: r.status, data, ms: Date.now() - t0 };
+  } catch (e) {
+    return { status: 0, data: { error: 'Could not connect to Flask server. Is it running on ' + base() + '?' }, ms: Date.now() - t0 };
+  }
+}
+
+// ── dashboard ────────────────────────────────────────────────────────────────
+async function loadDashboard() {
+  const btn = document.getElementById('refreshDash');
+  btn.innerHTML = '<span class="spinner"></span> Loading…';
+  btn.classList.add('loading');
+
+  const { data } = await apiFetch('/api/stats');
+
+  if (!data.cohort_size) {
+    btn.innerHTML = '↻ Refresh from API';
+    btn.classList.remove('loading');
+    return;
+  }
+
+  document.getElementById('dash-tmb').textContent  = data.tmb?.mean ?? '—';
+  document.getElementById('dash-conf').textContent = data.mean_confidence_pct + '%';
+
+  renderBars('class-bars', data.classifications, ['#3b82f6','#22c55e','#f59e0b','#a78bfa','#14b8a6','#f87171','#60a5fa','#4ade80','#fb923c','#818cf8']);
+  renderBars('stage-bars', data.stage, ['#60a5fa','#34d399','#fbbf24','#f87171']);
+  renderBars('histo-bars', data.histology, ['#818cf8','#2dd4bf','#fb923c']);
+  renderBars('pdl1-bars', data.biomarkers?.pdl1, ['#f87171','#fbbf24','#34d399']);
+
+  btn.innerHTML = '↻ Refresh from API';
+  btn.classList.remove('loading');
+}
+
+function renderBars(containerId, dataObj, colors) {
+  if (!dataObj) return;
+  const el = document.getElementById(containerId);
+  const total = Object.values(dataObj).reduce((a, b) => a + b, 0);
+  const entries = Object.entries(dataObj).sort((a, b) => b[1] - a[1]);
+  el.innerHTML = entries.map(([k, v], i) => `
+    <div class="bar-row">
+      <span class="bar-label" title="${k}">${k}</span>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.round(v/total*100)}%;background:${colors[i % colors.length]};"></div></div>
+      <span class="bar-count">${v}</span>
+    </div>
+  `).join('');
+}
+
+// ── patients table ────────────────────────────────────────────────────────────
+let allPatients = [];
+
+async function loadPatients() {
+  const tbody = document.getElementById('patientTableBody');
+  tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--muted);"><span class="spinner"></span> Loading…</td></tr>';
+
+  const { data } = await apiFetch('/api/patients?per_page=100');
+  if (!data.patients) {
+    tbody.innerHTML = `<tr><td colspan="7" style="color:var(--red);padding:16px;">${data.error || 'Error loading patients'}</td></tr>`;
+    return;
+  }
+  allPatients = data.patients;
+  renderPatients(allPatients);
+}
+
+function classColor(c) {
+  if (!c) return 'c-none';
+  if (c.includes('EGFR')) return 'c-egfr';
+  if (c.includes('ALK'))  return 'c-alk';
+  if (c.includes('KRAS')) return 'c-kras';
+  if (c.includes('PD-L1')) return 'c-pdl1';
+  if (['ROS1','MET','RET'].some(x => c.includes(x))) return 'c-other';
+  return 'c-none';
+}
+
+function renderPatients(pts) {
+  const tbody = document.getElementById('patientTableBody');
+  if (!pts.length) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--muted);">No patients match this filter</td></tr>';
+    return;
+  }
+  tbody.innerHTML = pts.map(p => `
+    <tr class="fade-in">
+      <td><span class="pid" onclick="showPatient('${p.patient_id}')">${p.patient_id}</span></td>
+      <td>${p.age}</td>
+      <td>${p.sex}</td>
+      <td><span style="font-family:var(--mono);font-size:11px;">${p.stage}</span></td>
+      <td>${p.histology}</td>
+      <td><span class="classification-pill ${classColor(p.classification)}">${p.classification}</span></td>
+      <td>
+        <div class="conf-mini">
+          <div class="conf-track"><div class="conf-fill" style="width:${p.confidence_pct}%;"></div></div>
+          <span style="font-family:var(--mono);font-size:10px;color:var(--muted);">${p.confidence_pct}%</span>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function filterTable() {
+  const q     = document.getElementById('ptSearch').value.toLowerCase();
+  const stage = document.getElementById('ptStage').value;
+  const histo = document.getElementById('ptHisto').value;
+  const sex   = document.getElementById('ptSex').value;
+  const filtered = allPatients.filter(p =>
+    (!q || p.patient_id.toLowerCase().includes(q) || p.classification.toLowerCase().includes(q)) &&
+    (!stage || p.stage === stage) &&
+    (!histo || p.histology === histo) &&
+    (!sex   || p.sex === sex)
+  );
+  renderPatients(filtered);
+}
+
+async function showPatient(id) {
+  const { data } = await apiFetch('/api/patients/' + id);
+  if (data.error) return;
+  document.getElementById('modal-id').textContent = 'Patient ' + data.patient_id;
+  document.getElementById('modal-class').textContent = data.classification;
+
+  const fields = [
+    ['Age', data.age],['Sex', data.sex],['Stage', data.stage],
+    ['Histology', data.histology],['Smoking', data.smoking_status],
+    ['EGFR', data.egfr],['ALK', data.alk],['KRAS', data.kras],
+    ['PD-L1', data.pdl1],['Other', data.other_markers],
+    ['TMB', data.tmb_score + ' mut/Mb'],['Confidence', data.confidence_pct + '%'],
+  ];
+  document.getElementById('modal-details').innerHTML = fields.map(([k,v]) =>
+    `<div class="detail-item"><div class="detail-key">${k}</div><div class="detail-val">${v}</div></div>`
+  ).join('');
+
+  document.getElementById('modal-therapy').innerHTML = data.therapy.split(' / ').map(t =>
+    `<div class="therapy-item"><div class="therapy-dot"></div>${t}</div>`
+  ).join('');
+
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function closeModal(e) {
+  if (e.target.id === 'modalOverlay') document.getElementById('modalOverlay').classList.remove('open');
+}
+
+// ── classify ──────────────────────────────────────────────────────────────────
+async function runClassify() {
+  const btn = document.getElementById('classifyBtn');
+  btn.innerHTML = '<span class="spinner"></span> Classifying…';
+  btn.classList.add('loading');
+
+  const body = {
+    egfr:  document.getElementById('c-egfr').value,
+    alk:   document.getElementById('c-alk').value,
+    kras:  document.getElementById('c-kras').value,
+    pdl1:  document.getElementById('c-pdl1').value,
+    other: document.getElementById('c-other').value,
+  };
+
+  document.getElementById('classifyRaw').innerHTML = highlight({ method: 'POST', url: base() + '/api/classify', body });
+
+  const { status, data, ms } = await apiFetch('/api/classify', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
+  document.getElementById('classifyRaw').innerHTML = highlight({ request: body, response: data, status, ms: ms + 'ms' });
+
+  const resultEl = document.getElementById('classifyResult');
+  if (data.classification) {
+    const therapies = data.therapy.split(' / ');
+    resultEl.innerHTML = `
+      <div class="fade-in">
+        <div style="font-size:11px;color:var(--muted);font-family:var(--mono);margin-bottom:8px;">CLASSIFICATION</div>
+        <div class="result-class">${data.classification}</div>
+        <div class="result-conf-row">
+          <div class="conf-big-track"><div class="conf-big-fill" style="width:${data.confidence_pct}%;"></div></div>
+          <span class="conf-pct">${data.confidence_pct}% confidence</span>
+        </div>
+        <div style="font-size:11px;color:var(--muted);font-family:var(--mono);margin:16px 0 8px;">RECOMMENDED THERAPY</div>
+        <div class="therapy-list">
+          ${therapies.map(t => `<div class="therapy-item"><div class="therapy-dot"></div>${t}</div>`).join('')}
+        </div>
+      </div>
+    `;
+  } else {
+    resultEl.innerHTML = `<div style="color:var(--red);font-size:13px;">${data.error || 'Classification failed'}</div>`;
+  }
+
+  btn.innerHTML = 'POST /api/classify';
+  btn.classList.remove('loading');
+}
+
+// ── endpoint playground ───────────────────────────────────────────────────────
+function toggleEp(id) {
+  document.getElementById(id).classList.toggle('open');
+}
+
+async function runEndpoint(ep) {
+  const btn = event.currentTarget;
+  btn.innerHTML = '<span class="spinner"></span>';
+  btn.classList.add('loading');
+
+  let path = '', opts = {};
+
+  if (ep === 'ep1') {
+    const pg = document.getElementById('ep1-page').value;
+    const pp = document.getElementById('ep1-perpage').value;
+    path = `/api/patients?page=${pg}&per_page=${pp}`;
+  } else if (ep === 'ep2') {
+    path = `/api/patients/${document.getElementById('ep2-id').value}`;
+  } else if (ep === 'ep3') {
+    const params = new URLSearchParams();
+    ['egfr','kras','stage','sex'].forEach(k => { const v = document.getElementById(`ep3-${k}`).value; if (v) params.append(k, v); });
+    const h = document.getElementById('ep3-histo').value; if (h) params.append('histology', h);
+    path = '/api/patients/filter?' + params.toString();
+  } else if (ep === 'ep4') {
+    path = '/api/stats';
+  } else if (ep === 'ep5') {
+    const params = new URLSearchParams({
+      egfr:  document.getElementById('ep5-egfr').value,
+      alk:   document.getElementById('ep5-alk').value,
+      kras:  document.getElementById('ep5-kras').value,
+      pdl1:  document.getElementById('ep5-pdl1').value,
+      other: document.getElementById('ep5-other').value,
+    });
+    path = '/api/classify?' + params.toString();
+  } else if (ep === 'ep6') {
+    path = '/api/classify';
+    try {
+      const body = JSON.parse(document.getElementById('ep6-body').value);
+      opts = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+    } catch(e) {
+      document.getElementById('ep6-resp').innerHTML = `<div style="color:var(--red);font-size:12px;">Invalid JSON body</div>`;
+      btn.innerHTML = 'Send request'; btn.classList.remove('loading');
+      return;
+    }
+  }
+
+  const { status, data, ms } = await apiFetch(path, opts);
+  showResponse(ep + '-resp', status, data, ms);
+  btn.innerHTML = 'Send request';
+  btn.classList.remove('loading');
+}
+
+// ── init ──────────────────────────────────────────────────────────────────────
+loadDashboard();
+</script>
+</body>
+</html>
+HTMLEOF

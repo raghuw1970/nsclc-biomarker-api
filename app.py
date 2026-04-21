@@ -12,10 +12,18 @@ POST /api/classify              - Classify via JSON body
 GET  /api/patients/filter       - Filter by marker, stage, histology, sex
 """
 
-from flask import Flask, jsonify, request, abort
+from flask import Flask, jsonify, request, abort, render_template
 from data_generator import PATIENTS, classify
 
 app = Flask(__name__)
+
+# Allow UI browser requests
+@app.after_request
+def add_cors(r):
+    r.headers["Access-Control-Allow-Origin"] = "*"
+    r.headers["Access-Control-Allow-Headers"] = "Content-Type"
+    r.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+    return r
 
 # ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -38,6 +46,10 @@ def _freq(iterable):
 
 @app.route("/")
 def index():
+    return render_template("index.html")
+
+@app.route("/api")
+def api_info():
     return jsonify({
         "service": "NSCLC Biomarker API",
         "version": "1.0",
@@ -191,7 +203,7 @@ def not_found(e):
 
 @app.errorhandler(400)
 def bad_request(e):
-    return jsonify({"error": str(e)}), 400
+    return jsonify({"error": str(e)}), 400gi
 
 
 if __name__ == "__main__":
